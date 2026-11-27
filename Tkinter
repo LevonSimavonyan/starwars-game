@@ -1,0 +1,77 @@
+import random as r, tkinter as tk
+
+root = tk.Tk()
+cv = tk.Canvas(
+    root, width=400, height=500, bg="#0b0c10"
+)
+cv.pack()
+p = cv.create_rectangle(
+    180, 440, 220, 460,
+    fill="#66fcf1", outline=""
+)
+st = cv.create_text(
+    50, 20, text="Score: 0",
+    fill="white", font=("Arial", 12)
+)
+keys, items, score, over = {}, [], 0, 0
+root.bind(
+    "<KeyPress>",
+    lambda e: keys.__setitem__(e.keysym, 1)
+)
+root.bind(
+    "<KeyRelease>",
+    lambda e: keys.__setitem__(e.keysym, 0)
+)
+
+
+def spawn():
+  if r.random() >= 0.15:
+    return
+  c = r.random() < 0.3
+  x = r.randint(10, 370)
+  col = "#45a29e" if c else "#e59be9"
+  oid = cv.create_oval(
+      x, 0, x + 20, 20, fill=col, outline=""
+  )
+  items.append(
+      [oid, "coin" if c else "en", r.randint(5, 9)]
+  )
+
+
+def loop():
+  global score, over
+  if over:
+    return
+  x1, _, x2, _ = cv.coords(p)
+  if keys.get("Left") and x1 > 0:
+    cv.move(p, -10, 0)
+  if keys.get("Right") and x2 < 400:
+    cv.move(p, 10, 0)
+  spawn()
+  px1, py1, px2, py2 = cv.coords(p)
+  for it in items[:]:
+    cv.move(it[0], 0, it[2])
+    a, b, c2, d = cv.coords(it[0])
+    hit = (
+        c2 >= px1 and a <= px2
+        and d >= py1 and b <= py2
+    )
+    if hit:
+      if it[1] == "coin":
+        score += 10
+        cv.itemconfig(st, text=f"Score: {score}")
+      else:
+        over = 1
+        cv.create_text(200, 250,
+            text=f"GAME OVER\nScore: {score}",
+            fill="red",
+            font=("Arial", 16, "bold"),
+            justify="center"
+        )
+      cv.delete(it[0]), items.remove(it)
+    elif b > 500:
+        cv.delete(it[0]), items.remove(it)
+  root.after(20, loop)
+loop()
+root.mainloop()
+
